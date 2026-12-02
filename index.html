@@ -1,0 +1,329 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE MCU DATABASE</title>
+<style>
+:root{--red:#ed1d24;--black:#090909;--panel:#171717;--muted:#aaa;--white:#fff}
+{box-sizing:border-box}
+body{margin:0;background:var(--black);color:var(--white);font-family:Arial,Helvetica,sans-serif}
+header{background:linear-gradient(120deg,#8e0000,#ed1d24 60%,#570000);padding:35px 20px 25px;text-align:center;border-bottom:4px solid #fff}
+.logo{font-size:clamp(32px,7vw,58px);font-weight:1000;letter-spacing:2px}
+.logo span{background:white;color:#ed1d24;padding:2px 7px}
+header p{margin:12px 0 0;letter-spacing:3px;font-size:12px;font-weight:bold}
+main{max-width:1200px;margin:auto;padding:22px 16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid #333;border-radius:10px;padding:16px;text-align:center}
+.stat strong{display:block;font-size:27px;color:var(--red)}
+.stat small{color:var(--muted);font-size:11px;letter-spacing:1px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+input,select{background:#1b1b1b;color:white;border:1px solid #444;border-radius:7px;padding:12px;font-size:14px}
+input{flex:1;min-width:180px}
+select{min-width:145px}
+h2{font-size:20px;letter-spacing:1px;border-left:5px solid var(--red);padding-left:12px;margin:30px 0 15px}
+.section-note{color:var(--muted);font-size:13px;margin-top:-7px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:13px}
+.card{background:var(--panel);border:1px solid #303030;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-height:245px}
+.poster{height:115px;background:linear-gradient(145deg,#3b0000,#ed1d24 55%,#160000);display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:20px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.card-body{padding:12px;display:flex;flex-direction:column;gap:9px;flex:1}
+.year{color:#ff5156;font-size:11px;font-weight:bold;letter-spacing:1px}
+.name{font-size:15px;font-weight:bold;line-height:1.3}
+.type{color:var(--muted);font-size:11px}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:auto}
+label{font-size:12px;color:#ddd;display:flex;align-items:center;gap:5px}
+input[type=checkbox]{accent-color:var(--red);width:17px;height:17px;flex:none}
+.rating{width:68px;min-width:68px;padding:7px;background:#101010}
+.watched{border-color:#287d45}
+.watched .poster{background:linear-gradient(145deg,#123b25,#246b40,#071c10)}
+.upcoming .poster{background:linear-gradient(145deg,#252525,#555,#171717)}
+.status{font-size:10px;color:#ffb2b2;text-transform:uppercase;letter-spacing:1px}
+.empty{color:var(--muted);padding:25px;text-align:center;grid-column:1/-1}
+footer{text-align:center;color:#777;font-size:11px;padding:35px 15px}
+button{background:var(--red);color:white;border:0;border-radius:7px;padding:11px 15px;font-weight:bold;cursor:pointer}
+button:hover{background:#c90008}
+@media(max-width:500px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.poster{height:95px;font-size:16px}.card-body{padding:9px}.name{font-size:13px}.stats{gap:6px}.stat{padding:12px 5px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><span>MARVEL</span> DATABASE</div>
+<p>THE COMPLETE MARVEL WATCHLIST</p>
+</header>
+<main>
+<div class="stats">
+<div class="stat"><strong id="total">0</strong><small>TOTAL RELEASED</small></div>
+<div class="stat"><strong id="watched">0</strong><small>WATCHED</small></div>
+<div class="stat"><strong id="progress">0%</strong><small>COMPLETION</small></div>
+</div>
+<div class="toolbar">
+<input id="search" placeholder="Search Marvel movies and shows...">
+<select id="category">
+<option value="all">All categories</option>
+<option value="Movie">Movies</option>
+<option value="Series">TV series</option>
+<option value="Animated">Animation</option>
+<option value="Special">Specials</option>
+</select>
+<select id="filter">
+<option value="all">All titles</option>
+<option value="watched">Watched</option>
+<option value="unwatched">Not watched</option>
+<option value="rated">Rated</option>
+</select>
+</div>
+<h2>RELEASED PROJECTS</h2>
+<p class="section-note">In release order. Tick a title when you've watched it and give it a rating out of 10.</p>
+<div class="grid" id="released"></div>
+<h2>COMING SOON</h2>
+<p class="section-note">Upcoming projects are listed separately so they don't affect watched progress.</p>
+<div class="grid" id="upcoming"></div>
+</main>
+<footer>THE MCU DATABASE · A MARVEL FAN PROJECT · NOT AFFILIATED WITH MARVEL STUDIOS</footer>
+<script>
+// Released projects, arranged by original release order.
+// Includes Marvel Studios, Marvel Television, Netflix and animated titles.
+const released = [
+["2008","Iron Man","Movie"],
+["2008","The Incredible Hulk","Movie"],
+["2010","Iron Man 2","Movie"],
+["2011","Thor","Movie"],
+["2011","Captain America: The First Avenger","Movie"],
+["2012","The Avengers","Movie"],
+["2013","Iron Man 3","Movie"],
+["2013","Agents of S.H.I.E.L.D. — Season 1","Series"],
+["2013","Thor: The Dark World","Movie"],
+["2014","Captain America: The Winter Soldier","Movie"],
+["2014","Guardians of the Galaxy","Movie"],
+["2014","Agent Carter — Season 1","Series"],
+["2015","Daredevil — Season 1","Series"],
+["2015","Avengers: Age of Ultron","Movie"],
+["2015","Ant-Man","Movie"],
+["2015","Jessica Jones — Season 1","Series"],
+["2016","Agent Carter — Season 2","Series"],
+["2016","Daredevil — Season 2","Series"],
+["2016","Captain America: Civil War","Movie"],
+["2016","Luke Cage — Season 1","Series"],
+["2016","Doctor Strange","Movie"],
+["2017","Agents of S.H.I.E.L.D. — Season 4","Series"],
+["2017","Iron Fist — Season 1","Series"],
+["2017","Guardians of the Galaxy Vol. 2","Movie"],
+["2017","Spider-Man: Homecoming","Movie"],
+["2017","The Defenders","Series"],
+["2017","Inhumans — Season 1","Series"],
+["2017","Thor: Ragnarok","Movie"],
+["2017","The Punisher — Season 1","Series"],
+["2017","Runaways — Season 1","Series"],
+["2018","Black Panther","Movie"],
+["2018","Jessica Jones — Season 2","Series"],
+["2018","Avengers: Infinity War","Movie"],
+["2018","Cloak & Dagger — Season 1","Series"],
+["2018","Luke Cage — Season 2","Series"],
+["2018","Ant-Man and the Wasp","Movie"],
+["2018","Iron Fist — Season 2","Series"],
+["2018","Venom","Movie"],
+["2018","Daredevil — Season 3","Series"],
+["2018","The Punisher — Season 2","Series"],
+["2019","Captain Marvel","Movie"],
+["2019","Avengers: Endgame","Movie"],
+["2019","Spider-Man: Far From Home","Movie"],
+["2019","Jessica Jones — Season 3","Series"],
+["2019","Runaways — Season 2","Series"],
+["2019","Runaways — Season 3","Series"],
+["2020","Agents of S.H.I.E.L.D. — Season 7","Series"],
+["2021","WandaVision","Series"],
+["2021","The Falcon and the Winter Soldier","Series"],
+["2021","Loki — Season 1","Series"],
+["2021","Black Widow","Movie"],
+["2021","What If...? — Season 1","Animated"],
+["2021","Shang-Chi and the Legend of the Ten Rings","Movie"],
+["2021","Eternals","Movie"],
+["2021","Hawkeye","Series"],
+["2021","Spider-Man: No Way Home","Movie"],
+["2022","Moon Knight","Series"],
+["2022","Doctor Strange in the Multiverse of Madness","Movie"],
+["2022","Ms. Marvel","Series"],
+["2022","Thor: Love and Thunder","Movie"],
+["2022","I Am Groot — Season 1","Animated"],
+["2022","She-Hulk: Attorney at Law","Series"],
+["2022","Werewolf by Night","Special"],
+["2022","Black Panther: Wakanda Forever","Movie"],
+["2022","The Guardians of the Galaxy Holiday Special","Special"],
+["2023","Ant-Man and the Wasp: Quantumania","Movie"],
+["2023","Guardians of the Galaxy Vol. 3","Movie"],
+["2023","Secret Invasion","Series"],
+["2023","I Am Groot — Season 2","Animated"],
+["2023","Loki — Season 2","Series"],
+["2023","The Marvels","Movie"],
+["2023","What If...? — Season 2","Animated"],
+["2024","Echo","Series"],
+["2024","Madame Web","Movie"],
+["2024","X-Men '97 — Season 1","Animated"],
+["2024","Deadpool & Wolverine","Movie"],
+["2024","Agatha All Along","Series"],
+["2024","Venom: The Last Dance","Movie"],
+["2024","Kraven the Hunter","Movie"],
+["2025","Your Friendly Neighborhood Spider-Man — Season 1","Animated"],
+["2025","Captain America: Brave New World","Movie"],
+["2025","Daredevil: Born Again — Season 1","Series"],
+["2025","Thunderbolts","Movie"],
+["2025","Ironheart","Series"],
+["2025","The Fantastic Four: First Steps","Movie"],
+["2025","Eyes of Wakanda","Animated"],
+["2025","Marvel Zombies","Animated"],
+["2025","Wonder Man","Series"],
+["2026","Daredevil: Born Again — Season 2","Series"],
+["2026","The Punisher: One Last Kill","Special"],
+["2026","Spider-Man: Brand New Day","Movie"],
+["2026","Avengers: Endgame Encore","Movie"],
+["2026","VisionQuest","Series"]
+];
+// Upcoming projects. Dates can change; TBA means no confirmed release date.
+const upcoming = [
+["18 DEC 2026","Avengers: Doomsday","Movie","Confirmed release date"],
+["13 JAN 2027","Your Friendly Neighborhood Spider-Man — Season 2","Animated","Reported date"],
+["2027","X-Men '97 — Season 3","Animated","Expected"],
+["MAR 2027","Daredevil: Born Again — Season 3","Series","Reported release window"],
+["HALLOWEEN 2027","Marvel Zombies: The Winter Soldier","Special","Announced"],
+["17 DEC 2027","Avengers: Secret Wars","Movie","Confirmed release date"],
+["2028","Zodiac","Series","Announced · date TBA"],
+["5 MAY 2028","Marvel's X-Men","Movie","Scheduled"],
+["28 JUL 2028","Ghost Rider","Movie","Scheduled"],
+["15 DEC 2028","Black Panther 3","Movie","Scheduled"],
+["HALLOWEEN 2028","Marvel Zombies: The Fist of Khonshu","Special","Announced"],
+["HALLOWEEN 2029","Marvel Zombies: The Last Guardian","Special","Announced"],
+["TBA","Armor Wars","Movie","In development"],
+["TBA","Shang-Chi 2","Movie","In development"],
+["TBA","Nova","Series","In development"],
+["TBA","X-Men '97 — Season 4","Animated","In development"]
+];
+const saved = JSON.parse(localStorage.getItem("mcuDatabaseProgress") || "{}");
+const releasedEl = document.getElementById("released");
+const upcomingEl = document.getElementById("upcoming");
+function save(){localStorage.setItem("mcuDatabaseProgress",JSON.stringify(saved))}
+function key(title){return title}
+function makeCard(item,isUpcoming=false){
+const [year,title,type,status]=item;
+const data=saved[key(title)]||{watched:false,rating:""};
+const card=document.createElement("article");
+card.className="card"+(data.watched&&!isUpcoming?" watched":"")+(isUpcoming?" upcoming":"");
+const poster=document.createElement("div");
+poster.className="poster";
+poster.textContent=title.split(" — ")[0].replace(" and the "," & ");
+const body=document.createElement("div");
+body.className="card-body";
+const yr=document.createElement("div");
+yr.className="year";
+yr.textContent=year;
+const name=document.createElement("div");
+name.className="name";
+name.textContent=title;
+const kind=document.createElement("div");
+kind.className="type";
+kind.textContent=type;
+body.append(yr,name,kind);
+if(isUpcoming){
+const st=document.createElement("div");
+st.className="status";
+st.textContent=status;
+body.append(st);
+}else{
+const actions=document.createElement("div");
+actions.className="actions";
+const label=document.createElement("label");
+const check=document.createElement("input");
+check.type="checkbox";
+check.checked=!!data.watched;
+check.addEventListener("change",()=>{
+saved[key(title)]={...saved[key(title)],watched:check.checked};
+save();render();
+});
+label.append(check,document.createTextNode(" Watched"));
+const rating=document.createElement("select");
+rating.className="rating";
+rating.setAttribute("aria-label","Rating out of 10");
+rating.innerHTML='<option value="">/10</option>'+Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}/10</option>`).join("");
+rating.value=data.rating||"";
+rating.addEventListener("change",()=>{
+saved[key(title)]={...saved[key(title)],rating:rating.value};
+save();updateStats();
+});
+actions.append(label,rating);
+body.append(actions);
+}
+card.append(poster,body);
+return card;
+}
+function updateStats(){
+const count=Object.keys(released).length;
+const done=released.filter(x=>saved[key(x[1])]?.watched).length;
+document.getElementById("total").textContent=count;
+document.getElementById("watched").textContent=done;
+document.getElementById("progress").textContent=Math.round(done/count100)+"%";
+}
+function render(){
+const query=document.getElementById("search").value.toLowerCase();
+const category=document.getElementById("category").value;
+const filter=document.getElementById("filter").value;
+releasedEl.innerHTML="";
+upcomingEl.innerHTML="";
+let shown=0;
+released.forEach(item=>{
+const [year,title,type]=item;
+const data=saved[key(title)]||{};
+const matches=title.toLowerCase().includes(query)||year.includes(query)||type.toLowerCase().includes(query);
+const categoryMatch=category==="all"||category===type;
+const filterMatch=filter==="all"||(filter==="watched"&&data.watched)||(filter==="unwatched"&&!data.watched)||(filter==="rated"&&data.rating);
+if(matches&&categoryMatch&&filterMatch){releasedEl.append(makeCard(item));shown++}
+});
+if(!shown)releasedEl.innerHTML='<div class="empty">No titles found. Try another search.</div>';
+upcoming.forEach(item=>{
+const matches=item[1].toLowerCase().includes(query)||item[0].toLowerCase().includes(query)||item[2].toLowerCase().includes(query);
+const categoryMatch=category==="all"||category===item[2];
+if(matches&&categoryMatch)upcomingEl.append(makeCard(item,true));
+});
+if(!upcomingEl.children.length)upcomingEl.innerHTML='<div class="empty">No upcoming titles match.</div>';
+updateStats();
+}
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("category").addEventListener("change",render);
+document.getElementById("filter").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>
+.card{
+  background:var(--panel);
+  border:1px solid #303030;
+  border-radius:10px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:row;
+  min-height:145px;
+}
+.poster{
+  position:relative;
+  flex:0 0 82px;
+  width:82px;
+  min-height:145px;
+  height:auto;
+  background:linear-gradient(145deg,#3b0000,#ed1d24,#160000);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:5px;
+  font-size:11px;
+  font-weight:900;
+  overflow:hidden;
+}
+.poster img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:none;
+}
+.poster.has-image{font-size:0}
+.card-body{padding:12px;display:flex;flex-direction:column;gap:9px;flex:1;min-width:0}
